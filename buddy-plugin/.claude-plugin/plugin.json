@@ -1,0 +1,19 @@
+{
+  "name": "work-indexs",
+  "version": "0.4.5",
+  "description": "安装、更新、卸载 Paseo / Kinyo Buddy 插件「工作索引」：对 AI 说「安装工作索引插件」即可。",
+  "author": {
+    "name": "yekong800",
+    "url": "https://github.com/yekong800"
+  },
+  "homepage": "https://github.com/yekong800/work-indexs",
+  "repository": "https://github.com/yekong800/work-indexs",
+  "license": "MIT",
+  "keywords": [
+    "paseo",
+    "kinyo-buddy",
+    "work-indexs",
+    "工作索引",
+    "插件安装"
+  ]
+}

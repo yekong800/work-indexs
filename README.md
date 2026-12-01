@@ -37,11 +37,11 @@ paseo plugin update work-indexs --ref v0.4.1
 
 ### 用 AI 安装（Skill）
 
-仓库里的 [`skill/`](skill) 是一个安装用的 Skill。加载到 Claude Code 或 Codex 后，对 AI 说「安装工作索引插件」「更新工作索引」「卸载工作索引」即可。它会先查看状态、说明影响，确认后再操作，移除前自动备份数据。
+仓库里的 [`buddy-plugin/`](buddy-plugin) 是一个插件包，里面有安装用的 Skill。加载到 Claude Code 或 Codex 后，对 AI 说「安装工作索引插件」「更新工作索引」「卸载工作索引」即可。它会先查看状态、说明影响，确认后再操作，移除前自动备份数据。
 
-- **Kinyo Buddy 组织工具**：在「管理 → 组织工具 → 发布新工具」选 Skill，导入地址填 `https://github.com/yekong800/work-indexs/tree/main/skill`。
-- **自己的 Claude Code**：把 `skill/` 文件夹复制到 `~/.claude/skills/work-indexs/`。
-- **不经过 AI**：`node skill/scripts/work-indexs.mjs status`，其余命令见 [skill/SKILL.md](skill/SKILL.md)。
+- **Kinyo Buddy 组织工具**：「导入插件包」填 `https://github.com/yekong800/work-indexs/tree/main/buddy-plugin`；只发 Skill 时填 `https://github.com/yekong800/work-indexs/tree/main/buddy-plugin/skills/work-indexs`。
+- **自己的 Claude Code**：把 `buddy-plugin/skills/work-indexs/` 复制到 `~/.claude/skills/work-indexs/`。
+- **不经过 AI**：`node buddy-plugin/skills/work-indexs/scripts/work-indexs.mjs status`，其余命令见 [SKILL.md](buddy-plugin/skills/work-indexs/SKILL.md)。
 
 ## 第一次使用
 
@@ -84,7 +84,7 @@ paseo plugin reload work-indexs   # 改代码后
 | `client/panel.tsx` | 右侧面板 |
 | `client/organize.tsx` | 整理页 |
 | `index.client.tsx` / `index.server.ts` | 入口注册 |
-| `skill/` | 安装、更新、卸载用的 Skill 和脚本 |
+| `buddy-plugin/` | 组织工具 / Claude Code / Codex 插件包，内含安装 Skill |
 
 ## 许可
 

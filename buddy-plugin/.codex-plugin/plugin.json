@@ -1,0 +1,37 @@
+{
+  "name": "work-indexs",
+  "version": "0.4.5",
+  "description": "安装、更新、卸载 Paseo / Kinyo Buddy 插件「工作索引」：对 AI 说「安装工作索引插件」即可。",
+  "author": {
+    "name": "yekong800",
+    "url": "https://github.com/yekong800"
+  },
+  "homepage": "https://github.com/yekong800/work-indexs",
+  "repository": "https://github.com/yekong800/work-indexs",
+  "license": "MIT",
+  "keywords": [
+    "paseo",
+    "kinyo-buddy",
+    "work-indexs",
+    "工作索引",
+    "插件安装"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "工作索引",
+    "shortDescription": "安装和维护 Paseo 插件「工作索引」",
+    "longDescription": "用一句话让 AI 安装、更新或卸载 Paseo 插件「工作索引」：用自定义区域整理 project 和会话，用「我的关注」只看自己关心的会话，可汇总多台主机。操作前先说明影响并确认，移除前自动备份数据。",
+    "developerName": "yekong800",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "安装工作索引插件",
+      "工作索引装好了吗？",
+      "更新工作索引插件"
+    ],
+    "websiteURL": "https://github.com/yekong800/work-indexs"
+  }
+}

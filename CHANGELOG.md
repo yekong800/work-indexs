@@ -4,6 +4,11 @@
 
 ## 未发布
 
+## 0.4.5 - 2026-12-01
+
+### 新增
+- 插件包 `buddy-plugin/`：带 Codex 和 Claude Code 清单，可在 Kinyo Buddy 组织工具「导入插件包」里直接导入。安装 Skill 移到 `buddy-plugin/skills/work-indexs/`。
+
 ## 0.4.4 - 2026-12-01
 
 ### 新增
