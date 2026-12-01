@@ -1,7 +1,7 @@
 {
   "name": "work-indexs",
-  "version": "0.4.5",
-  "description": "安装、更新、卸载 Paseo / Kinyo Buddy 插件「工作索引」：对 AI 说「安装工作索引插件」即可。",
+  "version": "0.4.6",
+  "description": "Paseo 插件「工作索引」：用自定义区域整理 project 和会话，「我的关注」只看自己关心的会话；汇总多台主机，多人共用 Daemon 时按个人空间隔离，每台电脑数据独立。加载后对 AI 说「安装工作索引插件」即可安装、更新、卸载。",
   "author": {
     "name": "yekong800",
     "url": "https://github.com/yekong800"
@@ -19,8 +19,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "工作索引",
-    "shortDescription": "安装和维护 Paseo 插件「工作索引」",
-    "longDescription": "用一句话让 AI 安装、更新或卸载 Paseo 插件「工作索引」：用自定义区域整理 project 和会话，用「我的关注」只看自己关心的会话，可汇总多台主机。操作前先说明影响并确认，移除前自动备份数据。",
+    "shortDescription": "整理 project 和会话，只看自己关注的",
+    "longDescription": "「工作索引」是一个 Paseo / Kinyo Buddy 插件，解决连接的主机多、文件夹多、会话多时找不到会话的问题。功能：自定义区域整理 project 和会话；「我的关注」标签只列自己关注的会话，进行中的排在最前；右侧面板边聊边切换，点击直接跳转；整理页支持多选批量移动和撤销；一台主机安装即可汇总所有连接的主机；多人共用 Daemon 时按个人空间隔离，每台电脑记住自己的空间。加载本插件包后，对 AI 说「安装工作索引插件」「更新工作索引」「卸载工作索引」即可，操作前会说明影响并确认，移除前自动备份数据。",
     "developerName": "yekong800",
     "category": "Developer Tools",
     "capabilities": [
