@@ -1,0 +1,9 @@
+{
+  "id": "work-indexs",
+  "name": "工作索引",
+  "description": "给 project 和会话划分自定义区域：右侧面板边聊边切换，整理页批量归类。区域按个人空间隔离。",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.15.0-0"
+  }
+}

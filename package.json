@@ -1,0 +1,33 @@
+{
+  "name": "work-indexs",
+  "private": true,
+  "version": "0.4.2",
+  "files": [
+    "paseo-plugin.json",
+    "OVERVIEW.md",
+    "OVERVIEW.*.md",
+    "index.client.ts",
+    "index.client.tsx",
+    "index.server.ts",
+    "index.server.tsx",
+    "client/",
+    "server/",
+    "shared/"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "audit": "grep -rEn \"document\\\\.|window\\\\.|localStorage|navigator\\\\.|(^|[^A-Za-z0-9_>])<[a-z]+[ >]|className=|onClick=\" client/ --exclude=device.ts ; test $? -eq 1"
+  },
+  "devDependencies": {
+    "@getpaseo/plugin": "0.15.3",
+    "@tanstack/react-query": "^5.90.11",
+    "@types/react": "~19.2.0",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "typescript": "^5.9.3",
+    "zod": "^4.4.3",
+    "vitest": "^3.2.7",
+    "@types/node": "^24.19.2"
+  }
+}
