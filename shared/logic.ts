@@ -276,6 +276,13 @@ export function followingRows(rows: Row[]): Row[] {
     .sort((a, b) => ATTENTION_RANK[b.status] - ATTENTION_RANK[a.status] || (b.activityAt ?? 0) - (a.activityAt ?? 0) || a.name.localeCompare(b.name, "zh"));
 }
 
+/** Which registrations to add and remove so the set of ids matches `next`, keeping existing ones. */
+export function diffIds(existing: Iterable<string>, next: Iterable<string>): { add: string[]; remove: string[] } {
+  const have = new Set(existing);
+  const want = new Set(next);
+  return { add: [...want].filter((id) => !have.has(id)), remove: [...have].filter((id) => !want.has(id)) };
+}
+
 export interface Group {
   zone: Zone | null;
   rows: Row[];

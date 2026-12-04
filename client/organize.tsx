@@ -11,7 +11,7 @@ import { PLUGIN_VERSION } from "../shared/version";
 import { useDirectory } from "./directory";
 import { FOLLOW_COLOR, FollowCount } from "./icons";
 import { GroupHeader, ItemRow } from "./rows";
-import { jumpToAgent, jumpToWorkspace } from "./runtime";
+import { jumpToAgent, jumpToWorkspace, rememberNavigation } from "./runtime";
 import { SettingsDialog } from "./settings-dialog";
 import { DeviceSpaceBanner, SpacePicker } from "./space";
 import { clearUndo, makeId, useIndex, useUndo } from "./store";
@@ -47,6 +47,7 @@ function IconGlyph({ c, name, active, tint }: { c: Colors; name: string; active?
 export function OrganizeScreen({ theme, layout, navigation, params, host }: PluginScreenProps) {
   const s = useStyles(theme);
   const { c } = s;
+  rememberNavigation(navigation);
   const home = host.id;
   const index = useIndex(home);
   const directory = useDirectory(host);

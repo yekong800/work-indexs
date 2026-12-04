@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  assign, buildRows, createZone, deleteZone, dropIds, followingRows, groupByZone, inView, itemKey, matchesPrefix, matchesQuery,
+  assign, buildRows, createZone, deleteZone, diffIds, dropIds, followingRows, groupByZone, inView, itemKey, matchesPrefix, matchesQuery,
   moveZone, normalizeSpace, ownership, parseKey, relativeTime, setPinned, setScopes, sortRows, staleIds,
   unreachableCounts, updateZone, zonesOf, type Directory,
 } from "./logic";
@@ -162,6 +162,13 @@ describe("following", () => {
     expect(followingRows(rows("session", s)).map((r) => r.key)).toEqual([k("w1"), k("w1", LAPTOP), k("w2")]);
     // Project rows are never listed in the tab.
     expect(followingRows(rows("project", s))).toEqual([]);
+  });
+});
+
+describe("diffIds", () => {
+  it("adds new ids and removes gone ones without touching the rest", () => {
+    expect(diffIds(["a", "b"], ["b", "c", "c"])).toEqual({ add: ["c"], remove: ["a"] });
+    expect(diffIds([], [])).toEqual({ add: [], remove: [] });
   });
 });
 

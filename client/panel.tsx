@@ -9,7 +9,7 @@ import {
 import { useDirectory } from "./directory";
 import { FollowIcon, FOLLOW_COLOR } from "./icons";
 import { GroupHeader, ItemRow } from "./rows";
-import { jumpToAgent, jumpToWorkspace, openOrganize } from "./runtime";
+import { jumpToAgent, jumpToWorkspace, openOrganize, rememberNavigation } from "./runtime";
 import { DeviceSpaceBanner, SpacePicker } from "./space";
 import { clearUndo, makeId, useIndex, useUndo } from "./store";
 import { Chip, IconButton, ListScroll, MoveDialog, NEUTRAL, UndoBar, useStyles } from "./ui";
@@ -27,6 +27,7 @@ const DEFAULT_TAB: TabState = { space: null, view: "zones", collapsed: [], expan
 export function IndexPanel({ theme, workspaceId, navigation, tab, host }: PluginWorkspacePanelProps) {
   const s = useStyles(theme);
   const { c } = s;
+  rememberNavigation(navigation);
   const home = host.id;
   const index = useIndex(home);
   const directory = useDirectory(host);
