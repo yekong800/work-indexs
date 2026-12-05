@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { z } from "zod";
 import {
-  assign, buildRows, createZone, groupByZone, inView, itemKey, matchesQuery, setPinned, sortRows, zonesOf,
+  assign, buildRows, createZone, groupByZone, inView, itemKey, matchesQuery, type Row, setPinned, sortRows, zonesOf,
 } from "../shared/logic";
+import { RowActions } from "./actions";
 import { useDirectory } from "./directory";
 import { FollowIcon, FOLLOW_COLOR } from "./icons";
 import { GroupHeader, ItemRow } from "./rows";
@@ -34,6 +35,7 @@ export function IndexPanel({ theme, workspaceId, navigation, tab, host }: Plugin
   const [tabState, setTabState] = useTabState(tab, TabSchema, DEFAULT_TAB);
   const [query, setQuery] = useState("");
   const [moving, setMoving] = useState<string[] | null>(null);
+  const [actionRow, setActionRow] = useState<Row | null>(null);
   const undo = useUndo();
 
   const spaceId = index.resolveSpaceId(tabState.space);
@@ -95,7 +97,7 @@ export function IndexPanel({ theme, workspaceId, navigation, tab, host }: Plugin
       onToggleExpand={() => patchTab({ expanded: toggleIn(tabState.expanded, r.key) })}
       onPress={() => open(r)}
       onOpenAgent={(agentId) => jumpToAgent(navigation, agentId, r.id, { serverId: r.serverId, home })}
-      onMenu={() => setMoving([r.key])}
+      onMenu={() => setActionRow(r)}
       onStar={() => star(r.key, !r.pinned)}
     />
   );
@@ -165,6 +167,7 @@ export function IndexPanel({ theme, workspaceId, navigation, tab, host }: Plugin
         <Text style={s.tiny}>当前会话</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Text numberOfLines={1} style={[s.strong, { flex: 1 }]}>{current?.title ?? currentRow?.name ?? "—"}</Text>
+          {currentRow ? <IconButton c={c} name="Pencil" size={13} label="重命名当前会话" onPress={() => setActionRow(currentRow)} /> : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={pinnedCurrent ? "取消关注" : "关注"}
@@ -217,6 +220,15 @@ export function IndexPanel({ theme, workspaceId, navigation, tab, host }: Plugin
         onClose={() => setMoving(null)}
         onMove={(zoneId) => moving && move(moving, zoneId)}
         onCreateAndMove={(name) => moving && createAndMove(moving, name)}
+      />
+      <RowActions
+        c={c}
+        row={actionRow}
+        home={home}
+        onClose={() => setActionRow(null)}
+        onMove={(r) => setMoving([r.key])}
+        onToggleFollow={(r) => star(r.key, !r.pinned)}
+        onRenamed={directory.refresh}
       />
     </View>
   );

@@ -8,6 +8,7 @@ import {
 } from "../shared/logic";
 import type { Level, Zone } from "../shared/model";
 import { PLUGIN_VERSION } from "../shared/version";
+import { RowActions } from "./actions";
 import { useDirectory } from "./directory";
 import { FOLLOW_COLOR, FollowCount } from "./icons";
 import { GroupHeader, ItemRow } from "./rows";
@@ -60,6 +61,7 @@ export function OrganizeScreen({ theme, layout, navigation, params, host }: Plug
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [moving, setMoving] = useState<string[] | null>(null);
+  const [actionRow, setActionRow] = useState<Row | null>(null);
   const [zoneMenu, setZoneMenu] = useState<Zone | null>(null);
   const [naming, setNaming] = useState<{ mode: "create" } | { mode: "rename"; zone: Zone } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -136,7 +138,7 @@ export function OrganizeScreen({ theme, layout, navigation, params, host }: Plug
       onToggleExpand={() => setExpanded((cur) => (cur.includes(r.key) ? cur.filter((x) => x !== r.key) : [...cur, r.key]))}
       onPress={() => onRowPress(r)}
       onOpenAgent={(agentId) => jumpToAgent(navigation, agentId, r.id, { serverId: r.serverId, home })}
-      onMenu={() => setMoving([r.key])}
+      onMenu={() => setActionRow(r)}
       onStar={() => star([r.key], !r.pinned)}
     />
   );
@@ -313,6 +315,15 @@ export function OrganizeScreen({ theme, layout, navigation, params, host }: Plug
         onClose={() => setMoving(null)}
         onMove={(zoneId) => moving && move(moving, zoneId)}
         onCreateAndMove={(name) => moving && createAndMove(moving, name)}
+      />
+      <RowActions
+        c={c}
+        row={actionRow}
+        home={home}
+        onClose={() => setActionRow(null)}
+        onMove={(r) => setMoving([r.key])}
+        onToggleFollow={(r) => star([r.key], !r.pinned)}
+        onRenamed={directory.refresh}
       />
       <ZoneMenu
         c={c}

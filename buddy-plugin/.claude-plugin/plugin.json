@@ -1,6 +1,6 @@
 {
   "name": "work-indexs",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Paseo 插件「工作索引」：用自定义区域整理 project 和会话，「我的关注」只看自己关心的会话；汇总多台主机，多人共用 Daemon 时按个人空间隔离，每台电脑数据独立。加载后对 AI 说「安装工作索引插件」即可安装、更新、卸载。",
   "author": {
     "name": "yekong800",

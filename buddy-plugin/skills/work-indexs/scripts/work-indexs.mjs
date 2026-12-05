@@ -20,7 +20,7 @@ const PLUGIN_ID = "work-indexs";
 const REPO = "yekong800/work-indexs";
 const SOURCE = `github:${REPO}`;
 /** Updated by the release script; used when GitHub tags cannot be listed. */
-const DEFAULT_REF = "v0.5.0";
+const DEFAULT_REF = "v0.6.0";
 const MIN_PASEO = [0, 15, 0];
 
 const argv = process.argv.slice(2);

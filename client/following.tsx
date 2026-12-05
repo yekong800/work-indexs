@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { z } from "zod";
 import { assign, buildRows, createZone, followingRows, itemKey, type Row, setPinned, zonesOf } from "../shared/logic";
+import { RowActions } from "./actions";
 import { useDirectory } from "./directory";
 import { FOLLOW_COLOR, FollowIcon } from "./icons";
 import { ItemRow } from "./rows";
@@ -45,6 +46,7 @@ function FollowingBody({
   const undo = useUndo();
   const [expanded, setExpanded] = useState<string[]>([]);
   const [moving, setMoving] = useState<Row | null>(null);
+  const [actionRow, setActionRow] = useState<Row | null>(null);
   const zones = zonesOf(f.space, "session");
   const multiHost = (f.directory.dir?.hosts.length ?? 1) > 1;
 
@@ -87,7 +89,7 @@ function FollowingBody({
             onToggleExpand={() => setExpanded((cur) => (cur.includes(r.key) ? cur.filter((x) => x !== r.key) : [...cur, r.key]))}
             onPress={() => jumpToWorkspace(navigation, r.id, target(r), panelId)}
             onOpenAgent={(agentId) => jumpToAgent(navigation, agentId, r.id, target(r), panelId)}
-            onMenu={() => setMoving(r)}
+            onMenu={() => setActionRow(r)}
             onStar={() => unfollow(r)}
           />
         ))}
@@ -114,6 +116,15 @@ function FollowingBody({
       <DeviceSpaceBanner index={f.index} c={c} />
       {undo && undo.spaceId === f.spaceId ? <UndoBar c={c} label={undo.label} onUndo={() => void f.index.undo()} onDismiss={clearUndo} /> : null}
       <View style={{ flex: 1, paddingTop: 2 }}>{body}</View>
+      <RowActions
+        c={c}
+        row={actionRow}
+        home={host.id}
+        onClose={() => setActionRow(null)}
+        onMove={(r) => setMoving(r)}
+        onToggleFollow={(r) => (r.pinned ? unfollow(r) : void f.index.edit(f.spaceId, (sp) => setPinned(sp, [r.key], true), `已关注「${r.name}」`))}
+        onRenamed={f.directory.refresh}
+      />
       <MoveDialog
         c={c}
         open={moving !== null}

@@ -98,7 +98,7 @@ export function ItemRow(p: RowProps) {
             >
               <FollowIcon on={row.pinned} size={14} offColor={c.foregroundMuted} />
             </Pressable>
-            <IconButton c={c} name="Ellipsis" size={14} label="移动到区域" onPress={p.onMenu} />
+            <IconButton c={c} name="Ellipsis" size={14} label="会话操作" onPress={p.onMenu} />
           </>
         ) : null}
       </Pressable>

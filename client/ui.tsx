@@ -177,8 +177,8 @@ export function MoveDialog({
 
 /** Single-field naming dialog for zones and spaces. */
 export function NameDialog({
-  open, title, initial, onClose, onSubmit, c, placeholder,
-}: { open: boolean; title: string; initial: string; onClose(): void; onSubmit(value: string): void; c: Colors; placeholder?: string }) {
+  open, title, initial, onClose, onSubmit, c, placeholder, maxLength = 40, hint,
+}: { open: boolean; title: string; initial: string; onClose(): void; onSubmit(value: string): void; c: Colors; placeholder?: string; maxLength?: number; hint?: string }) {
   const [value, setValue] = useState(initial);
   useEffect(() => {
     if (open) setValue(initial);
@@ -194,9 +194,10 @@ export function NameDialog({
           placeholder={placeholder}
           placeholderTextColor={c.foregroundMuted}
           onSubmitEditing={submit}
-          maxLength={40}
+          maxLength={maxLength}
           style={{ color: c.foreground, backgroundColor: c.surface1, borderColor: c.border, borderWidth: 1, borderRadius: 7, paddingHorizontal: 10, paddingVertical: 8, fontSize: 14 }}
         />
+        {hint ? <Text style={{ fontSize: 12, color: c.foregroundMuted }}>{hint}</Text> : null}
         <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
           <Button c={c} label="取消" onPress={onClose} />
           <Button c={c} label="确定" primary disabled={!value.trim()} onPress={submit} />
