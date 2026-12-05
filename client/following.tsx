@@ -7,11 +7,13 @@ import { Loading, TextInput } from "@getpaseo/plugin/client/ui";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { z } from "zod";
-import { assign, buildRows, createZone, followingRows, itemKey, type Row, setPinned, zonesOf } from "../shared/logic";
+import {
+  assign, buildRows, createZone, filterTree, followCount, type FollowNode, followingTree, isLiveStatus, itemKey, type Row, setPinned, zonesOf,
+} from "../shared/logic";
 import { RowActions } from "./actions";
 import { useDirectory } from "./directory";
+import { FollowTree } from "./follow-tree";
 import { FOLLOW_COLOR, FollowIcon } from "./icons";
-import { ItemRow } from "./rows";
 import { jumpFromPopover, jumpToAgent, jumpToWorkspace, openFollowingPanel, openOrganize, rememberNavigation, setHeaderCount } from "./runtime";
 import { DeviceSpaceBanner, SpacePicker } from "./space";
 import { clearUndo, makeId, useIndex, useUndo } from "./store";
@@ -20,31 +22,41 @@ import { Button, Chip, IconButton, ListScroll, MoveDialog, UndoBar, useStyles } 
 type Navigation = PluginScreenProps["navigation"];
 type Host = { id: string; label: string };
 
-/** Followed sessions of one space, kept live. */
+/** The 我的关注 tree of one space (followed projects and sessions), kept live. */
 function useFollowing(host: Host, preferredSpace: string | null) {
   const index = useIndex(host.id);
   const directory = useDirectory(host);
   const spaceId = index.resolveSpaceId(preferredSpace);
   const space = index.space(spaceId);
-  const rows = useMemo(
-    () => (directory.dir ? followingRows(buildRows("session", directory.dir, space, host.id)) : []),
+  const tree = useMemo(
+    () => (directory.dir ? followingTree(buildRows("session", directory.dir, space, host.id), buildRows("project", directory.dir, space, host.id)) : []),
     [directory.dir, space, host.id],
   );
-  const live = rows.filter((r) => r.status === "running" || r.status === "needs_input" || r.status === "attention").length;
-  return { index, directory, spaceId, space, rows, live };
+  const sessions = tree.flatMap((n) => n.sessions);
+  const live = sessions.filter((r) => isLiveStatus(r.status)).length;
+  const waiting = sessions.some((r) => r.status === "needs_input" || r.status === "attention");
+  const running = sessions.some((r) => r.status === "running");
+  return { index, directory, spaceId, space, tree, count: followCount(tree), live, waiting, running };
 }
 
 function FollowingBody({
-  theme, host, navigation, preferredSpace, onSpace, currentKey, panelId, compact,
+  theme, host, navigation, preferredSpace, onSpace, currentKey, panelId, compact, collapsed, onCollapsed,
 }: {
   theme: PluginTheme; host: Host; navigation: Navigation; preferredSpace: string | null; onSpace(id: string): void;
-  currentKey?: string; panelId: string; compact: boolean;
+  currentKey?: string; panelId: string; compact: boolean; collapsed?: string[]; onCollapsed?(next: string[]): void;
 }) {
   const s = useStyles(theme);
   const { c } = s;
   const f = useFollowing(host, preferredSpace);
   const undo = useUndo();
   const [expanded, setExpanded] = useState<string[]>([]);
+  const [collapsedLocal, setCollapsedLocal] = useState<string[]>([]);
+  const collapsedList = collapsed ?? collapsedLocal;
+  const toggleCollapse = (key: string) => {
+    const next = collapsedList.includes(key) ? collapsedList.filter((x) => x !== key) : [...collapsedList, key];
+    if (onCollapsed) onCollapsed(next);
+    else setCollapsedLocal(next);
+  };
   const [moving, setMoving] = useState<Row | null>(null);
   const [actionRow, setActionRow] = useState<Row | null>(null);
   const zones = zonesOf(f.space, "session");
@@ -56,43 +68,41 @@ function FollowingBody({
     return () => clearTimeout(t);
   }, [undo]);
 
-  const unfollow = (r: Row) => void f.index.edit(f.spaceId, (sp) => setPinned(sp, [r.key], false), `已取消关注「${r.name}」`);
+  const toggleSession = (r: Row) => void f.index.edit(f.spaceId, (sp) => setPinned(sp, [r.key], !r.pinned), r.pinned ? `已取消关注「${r.name}」` : `已关注「${r.name}」`);
+  const toggleProject = (n: FollowNode) => void f.index.edit(f.spaceId, (sp) => setPinned(sp, [n.key], !n.followed), n.followed ? `已取消关注项目「${n.name}」` : `已关注项目「${n.name}」`);
   const target = (r: Row) => ({ serverId: r.serverId, home: host.id });
 
   let body;
   if (f.index.status === "loading" || (!f.directory.dir && !f.directory.error)) body = <Loading />;
   else if (!f.directory.dir) body = <Text style={[s.muted, { padding: 16 }]}>读取会话失败：{f.directory.error}</Text>;
-  else if (f.rows.length === 0) {
+  else if (f.tree.length === 0) {
     body = (
       <View style={{ padding: 18, gap: 8, alignItems: "flex-start" }}>
         <FollowIcon on={false} size={22} offColor={c.foregroundMuted} />
-        <Text style={s.strong}>还没有关注的会话</Text>
-        <Text style={s.muted}>在「工作索引」面板、整理页或当前会话卡上点书签图标，会话就会出现在这里。</Text>
+        <Text style={s.strong}>还没有关注的会话或项目</Text>
+        <Text style={s.muted}>在会话行或当前会话卡上点书签关注会话；在整理页的 Project 层点书签关注整个项目，它的会话都会列在这里。</Text>
       </View>
     );
   } else {
     body = (
       <ListScroll>
-        {f.rows.map((r) => (
-          <ItemRow
-            key={r.key}
-            row={r}
-            c={c}
-            now={f.directory.now}
-            current={r.key === currentKey}
-            compact={compact}
-            showHost={multiHost}
-            showZone
-            hideFollowMark
-            zone={f.space.zones.find((z) => z.id === r.zoneId) ?? null}
-            expanded={expanded.includes(r.key)}
-            onToggleExpand={() => setExpanded((cur) => (cur.includes(r.key) ? cur.filter((x) => x !== r.key) : [...cur, r.key]))}
-            onPress={() => jumpToWorkspace(navigation, r.id, target(r), panelId)}
-            onOpenAgent={(agentId) => jumpToAgent(navigation, agentId, r.id, target(r), panelId)}
-            onMenu={() => setActionRow(r)}
-            onStar={() => unfollow(r)}
-          />
-        ))}
+        <FollowTree
+          c={c}
+          nodes={f.tree}
+          now={f.directory.now}
+          currentKey={currentKey}
+          compact={compact}
+          multiHost={multiHost}
+          collapsed={collapsedList}
+          expanded={expanded}
+          zoneOf={(r) => f.space.zones.find((z) => z.id === r.zoneId) ?? null}
+          onToggleCollapse={toggleCollapse}
+          onToggleExpand={(key) => setExpanded((cur) => (cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key]))}
+          onOpen={(r, agentId) => (agentId ? jumpToAgent(navigation, agentId, r.id, target(r), panelId) : jumpToWorkspace(navigation, r.id, target(r), panelId))}
+          onMenu={(r) => setActionRow(r)}
+          onToggleSession={toggleSession}
+          onToggleProject={toggleProject}
+        />
       </ListScroll>
     );
   }
@@ -102,7 +112,7 @@ function FollowingBody({
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6 }}>
         <FollowIcon on size={15} offColor={FOLLOW_COLOR} />
         <Text style={s.strong}>我的关注</Text>
-        <Text style={[s.muted, { color: f.rows.length ? FOLLOW_COLOR : c.foregroundMuted, fontWeight: "600" }]}>{f.rows.length}</Text>
+        <Text style={[s.muted, { color: f.count ? FOLLOW_COLOR : c.foregroundMuted, fontWeight: "600" }]}>{f.count}</Text>
         {f.live ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.statusSuccess }} />
@@ -122,7 +132,7 @@ function FollowingBody({
         home={host.id}
         onClose={() => setActionRow(null)}
         onMove={(r) => setMoving(r)}
-        onToggleFollow={(r) => (r.pinned ? unfollow(r) : void f.index.edit(f.spaceId, (sp) => setPinned(sp, [r.key], true), `已关注「${r.name}」`))}
+        onToggleFollow={toggleSession}
         onRenamed={f.directory.refresh}
       />
       <MoveDialog
@@ -148,16 +158,16 @@ function FollowingBody({
   );
 }
 
-const TabSchema = z.object({ space: z.string().nullable() });
+const TabSchema = z.object({ space: z.string().nullable(), collapsed: z.array(z.string()).default([]) });
 
 /** Explorer tab beside the chat. */
 export function FollowingPanel({ theme, host, navigation, tab, workspaceId }: PluginWorkspacePanelProps) {
   rememberNavigation(navigation);
-  const [state, setState] = useTabState(tab, TabSchema, { space: null });
+  const [state, setState] = useTabState(tab, TabSchema as z.ZodType<{ space: string | null; collapsed: string[] }>, { space: null, collapsed: [] });
   const index = useIndex(host.id);
   const resolved = index.resolveSpaceId(state.space);
   useEffect(() => {
-    if (index.status === "ready" && state.space !== resolved) setState({ space: resolved });
+    if (index.status === "ready" && state.space !== resolved) setState({ ...state, space: resolved });
   }, [index.status, resolved, state.space, setState]);
   return (
     <FollowingBody
@@ -165,7 +175,9 @@ export function FollowingPanel({ theme, host, navigation, tab, workspaceId }: Pl
       host={host}
       navigation={navigation}
       preferredSpace={resolved}
-      onSpace={(id) => setState({ space: id })}
+      onSpace={(id) => setState({ ...state, space: id })}
+      collapsed={state.collapsed}
+      onCollapsed={(next) => setState({ ...state, collapsed: next })}
       currentKey={itemKey(host.id, workspaceId)}
       panelId="following"
       compact
@@ -178,23 +190,18 @@ export function FollowingHeaderIcon({ theme, host, size, color, ...ctx }: Plugin
   const f = useFollowing({ id: host.id, label: host.label }, null);
   const c = theme.colors;
   const workspaceId = (ctx as { workspaceId?: string }).workspaceId;
-  const count = f.rows.length;
   useEffect(() => {
-    if (workspaceId) setHeaderCount(workspaceId, count);
-  }, [workspaceId, count]);
-  const running = f.rows.some((r) => r.status === "running");
-  const waiting = f.rows.some((r) => r.status === "needs_input" || r.status === "attention");
-  const dot = running ? c.statusSuccess : waiting ? c.statusWarning : null;
+    if (workspaceId) setHeaderCount(workspaceId, f.count);
+  }, [workspaceId, f.count]);
+  const dot = f.running ? c.statusSuccess : f.waiting ? c.statusWarning : null;
   const d = Math.max(6, Math.round(size * 0.42));
   return (
     <View style={{ width: size, height: size }}>
-      <FollowIcon on={count > 0} size={size} offColor={color} />
+      <FollowIcon on={f.count > 0} size={size} offColor={color} />
       {dot ? <View style={{ position: "absolute", right: -1, top: -1, width: d, height: d, borderRadius: d / 2, backgroundColor: dot, borderWidth: 1.5, borderColor: c.surface0 }} /> : null}
     </View>
   );
 }
-
-const LIVE = new Set(["running", "needs_input", "attention"]);
 
 /** Header popover: quick switch between followed sessions without opening the Explorer. */
 export function FollowingPopover({ theme, host, workspaceId, close }: PluginButtonContentProps) {
@@ -217,68 +224,52 @@ export function FollowingPopover({ theme, host, workspaceId, close }: PluginButt
     return () => clearTimeout(t);
   }, [undo]);
 
-  const q = query.trim().toLowerCase();
-  const rows = f.rows.filter((r) => {
-    if (filter === "live" && !LIVE.has(r.status)) return false;
-    if (filter === "here" && !(r.serverId === host.id && projectId && r.projectId === projectId)) return false;
-    if (!q) return true;
-    const zone = f.space.zones.find((z) => z.id === r.zoneId)?.name ?? "";
-    return `${r.name} ${r.sub} ${zone} ${r.hostLabel} ${r.agents.map((a) => a.title).join(" ")}`.toLowerCase().includes(q);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const nodes = filterTree(f.tree, {
+    live: filter === "live",
+    projectKey: filter === "here" ? (projectId ? itemKey(host.id, projectId) : null) : undefined,
+    query,
   });
-  const live = rows.filter((r) => LIVE.has(r.status));
-  const rest = rows.filter((r) => !LIVE.has(r.status));
   const target = (r: Row) => ({ serverId: r.serverId, home: host.id });
   const go = (r: Row, agentId?: string) => {
     close();
     jumpFromPopover(r.id, target(r), agentId);
   };
-  const unfollow = (r: Row) => void f.index.edit(f.spaceId, (sp) => setPinned(sp, [r.key], false), `已取消关注「${r.name}」`);
-
-  const renderRow = (r: Row) => (
-    <ItemRow
-      key={r.key}
-      row={r}
-      c={c}
-      now={f.directory.now}
-      current={r.key === currentKey}
-      compact
-      hideFollowMark
-      showHost={multiHost}
-      showZone
-      zone={f.space.zones.find((z) => z.id === r.zoneId) ?? null}
-      expanded={expanded.includes(r.key)}
-      onToggleExpand={() => setExpanded((x) => (x.includes(r.key) ? x.filter((id) => id !== r.key) : [...x, r.key]))}
-      onPress={() => go(r)}
-      onOpenAgent={(agentId) => go(r, agentId)}
-      onMenu={() => { close(); openOrganize(f.spaceId); }}
-      onStar={() => unfollow(r)}
-    />
-  );
-  const section = (label: string, n: number) => (
-    <Text style={{ fontSize: 11, color: c.foregroundMuted, paddingHorizontal: 8, paddingTop: 8, paddingBottom: 2 }}>{label} {n}</Text>
-  );
+  const toggleSession = (r: Row) => void f.index.edit(f.spaceId, (sp) => setPinned(sp, [r.key], !r.pinned), r.pinned ? `已取消关注「${r.name}」` : `已关注「${r.name}」`);
+  const toggleProject = (n: FollowNode) => void f.index.edit(f.spaceId, (sp) => setPinned(sp, [n.key], !n.followed), n.followed ? `已取消关注项目「${n.name}」` : `已关注项目「${n.name}」`);
 
   let body;
   if (f.index.status === "loading" || (!f.directory.dir && !f.directory.error)) body = <View style={{ padding: 20 }}><Loading /></View>;
   else if (!f.directory.dir) body = <Text style={[s.muted, { padding: 16 }]}>读取会话失败：{f.directory.error}</Text>;
-  else if (f.rows.length === 0) {
+  else if (f.tree.length === 0) {
     body = (
       <View style={{ padding: 20, gap: 8 }}>
         <FollowIcon on={false} size={22} offColor={c.foregroundMuted} />
-        <Text style={s.strong}>还没有关注的会话</Text>
-        <Text style={s.muted}>在「工作索引」面板、整理页或当前会话卡上点书签图标，会话就会出现在这里。</Text>
+        <Text style={s.strong}>还没有关注的会话或项目</Text>
+        <Text style={s.muted}>在会话行上点书签关注会话；在整理页的 Project 层点书签关注整个项目。</Text>
       </View>
     );
-  } else if (rows.length === 0) {
+  } else if (nodes.length === 0) {
     body = <Text style={[s.muted, { padding: 18 }]}>没有匹配的会话。</Text>;
   } else {
     body = (
-      <>
-        {live.length ? section("进行中", live.length) : null}
-        {live.map(renderRow)}
-        {rest.length ? section(live.length ? "其他" : "全部", rest.length) : null}
-        {rest.map(renderRow)}
-      </>
+      <FollowTree
+        c={c}
+        nodes={nodes}
+        now={f.directory.now}
+        currentKey={currentKey}
+        compact
+        multiHost={multiHost}
+        collapsed={collapsed}
+        expanded={expanded}
+        zoneOf={(r) => f.space.zones.find((z) => z.id === r.zoneId) ?? null}
+        onToggleCollapse={(key) => setCollapsed((x) => (x.includes(key) ? x.filter((k) => k !== key) : [...x, key]))}
+        onToggleExpand={(key) => setExpanded((x) => (x.includes(key) ? x.filter((k) => k !== key) : [...x, key]))}
+        onOpen={(r, agentId) => go(r, agentId)}
+        onMenu={() => { close(); openOrganize(f.spaceId); }}
+        onToggleSession={toggleSession}
+        onToggleProject={toggleProject}
+      />
     );
   }
 
@@ -287,7 +278,7 @@ export function FollowingPopover({ theme, host, workspaceId, close }: PluginButt
       <View style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8 }}>
         <FollowIcon on size={15} offColor={FOLLOW_COLOR} />
         <Text style={{ color: c.foreground, fontSize: 14, fontWeight: "600" }}>我的关注</Text>
-        <Text style={{ color: f.rows.length ? FOLLOW_COLOR : c.foregroundMuted, fontSize: 13, fontWeight: "700" }}>{f.rows.length}</Text>
+        <Text style={{ color: f.count ? FOLLOW_COLOR : c.foregroundMuted, fontSize: 13, fontWeight: "700" }}>{f.count}</Text>
         {f.live ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.statusSuccess }} />

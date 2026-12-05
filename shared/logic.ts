@@ -276,6 +276,95 @@ export function followingRows(rows: Row[]): Row[] {
     .sort((a, b) => ATTENTION_RANK[b.status] - ATTENTION_RANK[a.status] || (b.activityAt ?? 0) - (a.activityAt ?? 0) || a.name.localeCompare(b.name, "zh"));
 }
 
+/** One folder in the 我的关注 tree: a project and the sessions shown under it. */
+export interface FollowNode {
+  /** `serverId|projectId`. */
+  key: string;
+  serverId: string;
+  hostLabel: string;
+  projectId: string;
+  name: string;
+  /** The project row when the project is in the user's scope. */
+  project: Row | null;
+  /** The project itself is followed: all its sessions are listed. */
+  followed: boolean;
+  sessions: Row[];
+  /** Sessions shown here that are running or waiting for input. */
+  live: number;
+  activityAt: number | null;
+}
+
+const LIVE_STATUS: ReadonlySet<SessionStatus> = new Set(["running", "needs_input", "attention"]);
+export const isLiveStatus = (s: SessionStatus) => LIVE_STATUS.has(s);
+
+function bySessionPriority(a: Row, b: Row): number {
+  return Number(isLiveStatus(b.status)) - Number(isLiveStatus(a.status)) || (b.activityAt ?? 0) - (a.activityAt ?? 0) || a.name.localeCompare(b.name, "zh");
+}
+
+/**
+ * The 我的关注 tree. A followed project lists all its sessions; a project that is not followed
+ * appears only as the folder of its followed sessions. Nothing else is shown.
+ */
+export function followingTree(sessions: Row[], projects: Row[]): FollowNode[] {
+  const nodes = new Map<string, FollowNode>();
+  const projectRows = new Map(projects.filter((p) => !p.system).map((p) => [p.key, p]));
+  const node = (serverId: string, projectId: string, fallback: Row): FollowNode => {
+    const key = itemKey(serverId, projectId);
+    let n = nodes.get(key);
+    if (!n) {
+      const project = projectRows.get(key) ?? null;
+      n = {
+        key, serverId, projectId, hostLabel: fallback.hostLabel, project,
+        name: project?.name ?? fallback.sub, followed: project?.pinned ?? false,
+        sessions: [], live: 0, activityAt: null,
+      };
+      nodes.set(key, n);
+    }
+    return n;
+  };
+  for (const p of projectRows.values()) if (p.pinned) node(p.serverId, p.id, p);
+  for (const s of sessions) {
+    if (s.system) continue;
+    const key = itemKey(s.serverId, s.projectId);
+    const parentFollowed = projectRows.get(key)?.pinned ?? false;
+    if (!s.pinned && !parentFollowed) continue;
+    node(s.serverId, s.projectId, s).sessions.push(s);
+  }
+  const out = [...nodes.values()];
+  for (const n of out) {
+    n.sessions.sort(bySessionPriority);
+    n.live = n.sessions.filter((s) => isLiveStatus(s.status)).length;
+    n.activityAt = n.sessions.reduce<number | null>((m, s) => (s.activityAt !== null && (m === null || s.activityAt > m) ? s.activityAt : m), n.project?.activityAt ?? null);
+  }
+  return out.sort((a, b) => b.live - a.live || (b.activityAt ?? 0) - (a.activityAt ?? 0) || a.name.localeCompare(b.name, "zh"));
+}
+
+export interface TreeFilter { live?: boolean; projectKey?: string | null; query?: string }
+
+/** Filters the tree; a project whose name matches the query keeps all its listed sessions. */
+export function filterTree(nodes: FollowNode[], f: TreeFilter): FollowNode[] {
+  const q = (f.query ?? "").trim().toLowerCase();
+  const out: FollowNode[] = [];
+  for (const n of nodes) {
+    if (f.projectKey !== undefined && f.projectKey !== null && n.key !== f.projectKey) continue;
+    if (f.projectKey === null) continue;
+    let sessions = f.live ? n.sessions.filter((s) => isLiveStatus(s.status)) : n.sessions;
+    const nameHit = q !== "" && `${n.name} ${n.hostLabel}`.toLowerCase().includes(q);
+    if (q && !nameHit) sessions = sessions.filter((s) => matchesQuery(s, q));
+    if (f.live && sessions.length === 0) continue;
+    if (q && !nameHit && sessions.length === 0) continue;
+    out.push({ ...n, sessions });
+  }
+  return out;
+}
+
+/** What the header button counts: followed projects plus followed sessions. */
+export function followCount(nodes: FollowNode[]): number {
+  let n = 0;
+  for (const node of nodes) n += (node.followed ? 1 : 0) + node.sessions.filter((s) => s.pinned).length;
+  return n;
+}
+
 /** Which registrations to add and remove so the set of ids matches `next`, keeping existing ones. */
 export function diffIds(existing: Iterable<string>, next: Iterable<string>): { add: string[]; remove: string[] } {
   const have = new Set(existing);

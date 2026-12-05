@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  assign, buildRows, createZone, deleteZone, diffIds, dropIds, followingRows, groupByZone, inView, itemKey, matchesPrefix, matchesQuery,
+  assign, buildRows, createZone, deleteZone, diffIds, dropIds, filterTree, followCount, followingRows, followingTree, groupByZone, inView, itemKey, matchesPrefix, matchesQuery,
   moveZone, normalizeSpace, ownership, parseKey, relativeTime, setPinned, setScopes, sortRows, staleIds,
   unreachableCounts, updateZone, zonesOf, type Directory,
 } from "./logic";
@@ -162,6 +162,35 @@ describe("following", () => {
     expect(followingRows(rows("session", s)).map((r) => r.key)).toEqual([k("w1"), k("w1", LAPTOP), k("w2")]);
     // Project rows are never listed in the tab.
     expect(followingRows(rows("project", s))).toEqual([]);
+  });
+});
+
+describe("followingTree", () => {
+  it("lists followed projects with all sessions and other projects only as folders of followed sessions", () => {
+    // p1 followed (w1, w2 listed); laptop w1 followed alone; w3 (p2) not followed -> p2 absent.
+    const s = setPinned(mySpace(), [k("p1"), k("w1", LAPTOP)], true);
+    const tree = followingTree(rows("session", s), rows("project", s));
+    expect(tree.map((n) => [n.key, n.followed, n.sessions.map((r) => r.key)])).toEqual([
+      [k("p1"), true, [k("w1"), k("w2")]],
+      [k("p1", LAPTOP), false, [k("w1", LAPTOP)]],
+    ]);
+    expect(tree[0]!.live).toBe(1);
+    expect(tree[1]!.name).toBe("laptop-notes");
+    expect(followCount(tree)).toBe(2);
+  });
+  it("shows a followed project with no sessions and never system rows", () => {
+    const s = setPinned(mySpace(), [k("p2"), k("w5")], true);
+    const tree = followingTree(rows("session", s), rows("project", s));
+    expect(tree.map((n) => [n.key, n.sessions.map((r) => r.key)])).toEqual([[k("p2"), [k("w3")]]]);
+  });
+  it("filters by live status, project and query", () => {
+    const s = setPinned(mySpace(), [k("p1"), k("w1", LAPTOP), k("w3")], true);
+    const tree = followingTree(rows("session", s), rows("project", s));
+    expect(filterTree(tree, { live: true }).map((n) => [n.key, n.sessions.length])).toEqual([[k("p1"), 1]]);
+    expect(filterTree(tree, { projectKey: k("p2") }).map((n) => n.key)).toEqual([k("p2")]);
+    expect(filterTree(tree, { projectKey: null })).toEqual([]);
+    expect(filterTree(tree, { query: "DAG" }).map((n) => [n.key, n.sessions.map((r) => r.key)])).toEqual([[k("p1"), [k("w2")]]]);
+    expect(filterTree(tree, { query: "team-workflow" })[0]!.sessions).toHaveLength(2);
   });
 });
 

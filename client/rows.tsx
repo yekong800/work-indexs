@@ -21,6 +21,8 @@ export interface RowProps {
   showHost?: boolean;
   /** Every row in the list is followed (the 我的关注 tab): skip the mark before the name. */
   hideFollowMark?: boolean;
+  /** Rendered under its project folder: omit the project name from the subtitle. */
+  hideProject?: boolean;
   onPress(): void;
   onMenu(): void;
   onStar(): void;
@@ -36,7 +38,7 @@ export function ItemRow(p: RowProps) {
   // Narrow panels keep the name line for the name; host and zone move into the subtitle.
   const inlineMeta = p.compact ? [p.showZone && p.zone ? p.zone.name : null, p.showHost ? row.hostLabel : null] : [];
   const sub = row.level === "session"
-    ? [row.sub, ...inlineMeta, row.branch, relativeTime(row.activityAt, p.now)].filter(Boolean).join(" · ")
+    ? [p.hideProject ? null : row.sub, ...inlineMeta, row.branch, relativeTime(row.activityAt, p.now)].filter(Boolean).join(" · ")
     : [`${row.count} 个会话`, relativeTime(row.activityAt, p.now), p.compact ? null : row.sub].filter(Boolean).join(" · ");
   return (
     <View>
