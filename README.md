@@ -90,4 +90,4 @@ paseo plugin reload work-indexs   # 改代码后
 
 ## 许可
 
-[MIT](LICENSE)。可以自由使用、修改和分发，保留版权声明即可。
+[Apache License 2.0](LICENSE)。可以自由使用、修改和分发，包括商用；分发时需附上许可证和 [NOTICE](NOTICE)，并注明修改过的文件。0.7.1 之前的版本按 MIT 发布。

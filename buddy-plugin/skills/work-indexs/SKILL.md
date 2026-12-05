@@ -5,7 +5,7 @@ description: 安装、更新、卸载 Paseo / Kinyo Buddy 插件「工作索引�
 
 # 工作索引插件：安装与维护
 
-「工作索引」是一个 Paseo 插件：用自定义区域整理 project 和会话，用「我的关注」只看自己关心的会话，可以汇总多台主机。代码在 https://github.com/yekong800/work-indexs ，MIT 许可。
+「工作索引」是一个 Paseo 插件：用自定义区域整理 project 和会话，用「我的关注」只看自己关心的会话，可以汇总多台主机。代码在 https://github.com/yekong800/work-indexs ，Apache-2.0 许可。
 
 所有操作都通过本 Skill 自带的脚本完成，不要手写 `paseo plugin` 命令，也不要直接改 `~/.paseo/config.json`。
 

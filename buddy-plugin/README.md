@@ -19,4 +19,4 @@ Kinyo Buddy「组织工具」/ Claude Code / Codex 插件包。里面只有一�
 - 只导入 Skill：`https://github.com/yekong800/work-indexs/tree/main/buddy-plugin/skills/work-indexs`
 - 不经过 AI：`node skills/work-indexs/scripts/work-indexs.mjs status`
 
-MIT 许可，见仓库根目录 LICENSE。
+Apache License 2.0，见 LICENSE 和 NOTICE。
